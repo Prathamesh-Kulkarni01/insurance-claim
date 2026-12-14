@@ -1,0 +1,163 @@
+variable "project" {
+  type = string
+}
+
+variable "env" {
+  type = string
+}
+
+# =============================================================================
+# DATA BLOCKS (Build JSON Policies)
+# =============================================================================
+
+# --- Trust Policies (Who can assume the roles) ---
+
+data "aws_iam_policy_document" "lambda_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "sfn_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["states.amazonaws.com"]
+    }
+  }
+}
+
+# --- Permission Policies (What each role can do) ---
+
+data "aws_iam_policy_document" "ingestion_lambda" {
+  statement {
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "bedrock:InvokeModel",
+      "bedrock:InvokeModelWithResponseStream",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "textract:DetectDocumentText",
+      "textract:AnalyzeDocument",
+      "textract:StartDocumentTextDetection",
+      "textract:GetDocumentTextDetection",
+    ]
+    resources = ["*"]
+  }
+}
+
+data "aws_iam_policy_document" "coverage_lambda" {
+  statement {
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "bedrock:InvokeModel",
+      "bedrock:InvokeModelWithResponseStream",
+    ]
+    resources = ["*"]
+  }
+}
+
+data "aws_iam_policy_document" "step_functions" {
+  statement {
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "logs:CreateLogDelivery",
+      "logs:GetLogDelivery",
+      "logs:UpdateLogDelivery",
+      "logs:DeleteLogDelivery",
+      "logs:ListLogDeliveries",
+      "logs:PutResourcePolicy",
+      "logs:DescribeResourcePolicies",
+      "logs:DescribeLogGroups",
+    ]
+    resources = ["*"]
+  }
+}
+
+# =============================================================================
+# RESOURCE BLOCKS (Create Roles & Attach Policies in AWS)
+# =============================================================================
+
+# --- Roles ---
+
+resource "aws_iam_role" "ingestion_lambda" {
+  name               = "${var.project}-${var.env}-ingestion-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+resource "aws_iam_role" "coverage_lambda" {
+  name               = "${var.project}-${var.env}-coverage-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+resource "aws_iam_role" "step_functions" {
+  name               = "${var.project}-${var.env}-step-functions-role"
+  assume_role_policy = data.aws_iam_policy_document.sfn_assume_role.json
+}
+
+# --- Role Policy Attachments ---
+
+resource "aws_iam_role_policy" "ingestion_lambda" {
+  name   = "${var.project}-${var.env}-ingestion-lambda-policy"
+  role   = aws_iam_role.ingestion_lambda.id
+  policy = data.aws_iam_policy_document.ingestion_lambda.json
+}
+
+resource "aws_iam_role_policy" "coverage_lambda" {
+  name   = "${var.project}-${var.env}-coverage-lambda-policy"
+  role   = aws_iam_role.coverage_lambda.id
+  policy = data.aws_iam_policy_document.coverage_lambda.json
+}
+
+resource "aws_iam_role_policy" "step_functions" {
+  name   = "${var.project}-${var.env}-step-functions-policy"
+  role   = aws_iam_role.step_functions.id
+  policy = data.aws_iam_policy_document.step_functions.json
+}

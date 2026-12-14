@@ -1,0 +1,17 @@
+{
+  "Comment": "Insurance Claims Processing Workflow: Ingestion followed by Compliance/Coverage",
+  "StartAt": "Ingestion",
+  "States": {
+    "Ingestion": {
+      "Type": "Task",
+      "Resource": "${ingestion_lambda_arn}",
+      "Next": "Compliance"
+    },
+    "Compliance": {
+      "Type": "Task",
+      "Resource": "${coverage_lambda_arn}",
+      "End": true
+    }
+  }
+}
+
