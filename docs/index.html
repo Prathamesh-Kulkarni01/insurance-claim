@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insurance Claims Processing — Agentic Flow</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a30;
+      --border: #233056;
+      --text: #e6ecff;
+      --muted: #93a3c8;
+      --accent: #4f8cff;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .subtitle { color: var(--muted); margin-bottom: 24px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    textarea { width: 100%; min-height: 110px; background: #0b1020; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 13px; resize: vertical; }
+    .actions { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+    button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .step { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .step.done { border-color: var(--green); }
+    .step-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1e2947; color: var(--muted); }
+    .step.done .badge { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    pre { margin: 8px 0 0; background: #0b1020; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; color: #cbd5f5; }
+    .decision-box { font-size: 18px; font-weight: 700; margin-top: 8px; }
+    .yes { color: var(--green); }
+    .no { color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Insurance Claims Processing</h1>
+    <div class="subtitle">Agentic Flow: Ingestion &rarr; Coverage &rarr; Payout &rarr; Decision</div>
+
+    <div class="grid">
+      <div class="card">
+        <label for="claim">1. Claim Document Text</label>
+        <textarea id="claim">Insurance Claim Form
+Policy Number: POL-123456
+Patient Name: Rajesh Kumar
+Diagnosis: Gall Bladder Stones (Cholelithiasis)
+Procedure: Laparoscopic Cholecystectomy
+Date of Admission: 12-Feb-2026</textarea>
+      </div>
+      <div class="card">
+        <label for="policy">2. Policy Document Text</label>
+        <textarea id="policy">Health Insurance Policy Document
+Policy Number: POL-123456
+Policy Period: 01-Jan-2026 to 31-Dec-2026
+Coverage Details:
+- In-patient hospitalization expenses covered
+- Consumables covered: yes
+- Copay: 0%</textarea>
+      </div>
+      <div class="card">
+        <label for="receipt">3. Receipt Text</label>
+        <textarea id="receipt">Apollo Hospitals, Bangalore
+Receipt No: RCP-9988
+Base Procedure (Laparoscopic Cholecystectomy): INR 45000
+Consumables & Surgical Supplies: INR 8500
+Total Amount Paid: INR 53500</textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button onclick="runPipeline()">Run Agentic Flow</button>
+      <button class="secondary" onclick="resetPipeline()">Reset</button>
+    </div>
+
+    <div class="pipeline">
+      <div class="step" id="step-ingestion">
+        <div class="step-title">1. Ingestion <span class="badge" id="badge-ingestion">Idle</span></div>
+        <pre id="out-ingestion">Waiting...</pre>
+      </div>
+      <div class="step" id="step-coverage">
+        <div class="step-title">2. Coverage <span class="badge" id="badge-coverage">Idle</span></div>
+        <pre id="out-coverage">Waiting...</pre>
+      </div>
+      <div class="step" id="step-payout">
+        <div class="step-title">3. Payout <span class="badge" id="badge-payout">Idle</span></div>
+        <pre id="out-payout">Waiting...</pre>
+      </div>
+      <div class="step" id="step-decision">
+        <div class="step-title">4. Decision <span class="badge" id="badge-decision">Idle</span></div>
+        <div class="decision-box" id="decision-banner"></div>
+        <pre id="out-decision">Waiting...</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setStep(id, status, data) {
+      const el = document.getElementById("step-" + id);
+      const badge = document.getElementById("badge-" + id);
+      const out = document.getElementById("out-" + id);
+      el.classList.add("done");
+      badge.textContent = status;
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function resetPipeline() {
+      ["ingestion", "coverage", "payout", "decision"].forEach(id => {
+        document.getElementById("step-" + id).classList.remove("done");
+        document.getElementById("badge-" + id).textContent = "Idle";
+        document.getElementById("out-" + id).textContent = "Waiting...";
+      });
+      document.getElementById("decision-banner").textContent = "";
+    }
+
+    function extractAmount(text, labelRegex) {
+      const m = text.match(labelRegex);
+      return m ? Number(m[1].replace(/,/g, "")) : 0;
+    }
+
+    function runPipeline() {
+      resetPipeline();
+      const claim = document.getElementById("claim").value;
+      const policy = document.getElementById("policy").value;
+      const receipt = document.getElementById("receipt").value;
+
+      const polMatch = claim.match(/Policy\s*(?:Number|No|ID)?\s*[:\-]?\s*([A-Za-z0-9\-]+)/i);
+      const policyNumber = polMatch ? polMatch[1] : "UNKNOWN";
+
+      const ingestionOut = {
+        job_id: "demo-" + Math.random().toString(36).slice(2, 8),
+        policy_number: policyNumber,
+        claim_text_chars: claim.length,
+        policy_text_chars: policy.length,
+        receipt_text_chars: receipt.length
+      };
+      setStep("ingestion", "Done", ingestionOut);
+
+      const isCovered = policy.toLowerCase().includes("hospitalization") || policy.toLowerCase().includes("covered");
+      const consumablesCovered = !policy.toLowerCase().includes("consumables covered: no");
+      const copayMatch = policy.match(/copay\s*[:\-]?\s*(\d+)/i);
+      const copayPct = copayMatch ? Number(copayMatch[1]) : 0;
+
+      const coverageOut = {
+        covered: isCovered ? "yes" : "no",
+        base_procedure_covered: isCovered ? "yes" : "no",
+        consumables_covered: consumablesCovered ? "yes" : "no",
+        copay_from_insured_percentage: copayPct
+      };
+      setStep("coverage", "Done", coverageOut);
+
+      const basePaid = extractAmount(receipt, /Base Procedure[^:]*:\s*(?:INR|Rs\.?|\$)?\s*([\d,]+)/i);
+      const consumablesPaid = extractAmount(receipt, /Consumables[^:]*:\s*(?:INR|Rs\.?|\$)?\s*([\d,]+)/i);
+      const totalPaid = extractAmount(receipt, /Total[^:]*:\s*(?:INR|Rs\.?|\$)?\s*([\d,]+)/i) || (basePaid + consumablesPaid);
+
+      const payoutOut = {
+        base_procedure_amount_paid: basePaid,
+        consumables_amount_paid: consumablesPaid,
+        total_amount_paid: totalPaid
+      };
+      setStep("payout", "Done", payoutOut);
+
+      let payoutAmount = 0;
+      if (coverageOut.covered === "yes") {
+        const eligible =
+          (coverageOut.base_procedure_covered === "yes" ? basePaid : 0) +
+          (coverageOut.consumables_covered === "yes" ? consumablesPaid : 0);
+        payoutAmount = Math.round(eligible * (1 - copayPct / 100) * 100) / 100;
+      }
+      const payFromInsurance = payoutAmount > 0 ? "yes" : "no";
+
+      const decisionOut = {
+        job_id: ingestionOut.job_id,
+        policy_number: policyNumber,
+        pay_from_insurance: payFromInsurance,
+        insurance_payout_amount: payoutAmount
+      };
+      setStep("decision", "Done", decisionOut);
+
+      const banner = document.getElementById("decision-banner");
+      banner.className = "decision-box " + payFromInsurance;
+      banner.textContent = payFromInsurance === "yes"
+        ? `Approved: INR ${payoutAmount.toLocaleString()}`
+        : "Not Covered (INR 0)";
+    }
+  </script>
+</body>
+</html>
