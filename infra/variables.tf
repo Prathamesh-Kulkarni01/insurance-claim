@@ -10,10 +10,6 @@ variable "region" {
   type = string
 }
 
-variable "ingestion_lambda_zip_path" {
-  type = string
-}
-
-variable "coverage_lambda_zip_path" {
+variable "agents_zip_path" {
   type = string
 }

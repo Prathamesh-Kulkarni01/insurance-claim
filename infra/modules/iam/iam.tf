@@ -100,6 +100,22 @@ data "aws_iam_policy_document" "coverage_lambda" {
   }
 }
 
+data "aws_iam_policy_document" "trigger_lambda" {
+  statement {
+    actions   = ["states:StartExecution"]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["*"]
+  }
+}
+
 data "aws_iam_policy_document" "step_functions" {
   statement {
     actions   = ["lambda:InvokeFunction"]
@@ -137,6 +153,16 @@ resource "aws_iam_role" "coverage_lambda" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
+resource "aws_iam_role" "payout_lambda" {
+  name               = "${var.project}-${var.env}-payout-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+resource "aws_iam_role" "trigger_lambda" {
+  name               = "${var.project}-${var.env}-trigger-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
 resource "aws_iam_role" "step_functions" {
   name               = "${var.project}-${var.env}-step-functions-role"
   assume_role_policy = data.aws_iam_policy_document.sfn_assume_role.json
@@ -154,6 +180,18 @@ resource "aws_iam_role_policy" "coverage_lambda" {
   name   = "${var.project}-${var.env}-coverage-lambda-policy"
   role   = aws_iam_role.coverage_lambda.id
   policy = data.aws_iam_policy_document.coverage_lambda.json
+}
+
+resource "aws_iam_role_policy" "payout_lambda" {
+  name   = "${var.project}-${var.env}-payout-lambda-policy"
+  role   = aws_iam_role.payout_lambda.id
+  policy = data.aws_iam_policy_document.coverage_lambda.json
+}
+
+resource "aws_iam_role_policy" "trigger_lambda" {
+  name   = "${var.project}-${var.env}-trigger-lambda-policy"
+  role   = aws_iam_role.trigger_lambda.id
+  policy = data.aws_iam_policy_document.trigger_lambda.json
 }
 
 resource "aws_iam_role_policy" "step_functions" {

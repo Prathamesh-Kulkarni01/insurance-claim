@@ -14,6 +14,22 @@ output "coverage_lambda_role_name" {
   value = aws_iam_role.coverage_lambda.name
 }
 
+output "payout_lambda_role_arn" {
+  value = aws_iam_role.payout_lambda.arn
+}
+
+output "payout_lambda_role_name" {
+  value = aws_iam_role.payout_lambda.name
+}
+
+output "trigger_lambda_role_arn" {
+  value = aws_iam_role.trigger_lambda.arn
+}
+
+output "trigger_lambda_role_name" {
+  value = aws_iam_role.trigger_lambda.name
+}
+
 output "step_functions_role_arn" {
   value = aws_iam_role.step_functions.arn
 }

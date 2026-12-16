@@ -10,20 +10,15 @@ variable "region" {
   type = string
 }
 
-variable "ingestion_lambda_zip_path" {
-  type = string
-}
-
-variable "coverage_lambda_zip_path" {
+variable "agents_zip_path" {
   type = string
 }
 
 module "insurance_claim" {
   source = "../../.."
 
-  env                       = var.env
-  project                   = var.project
-  region                    = var.region
-  ingestion_lambda_zip_path = var.ingestion_lambda_zip_path
-  coverage_lambda_zip_path  = var.coverage_lambda_zip_path
+  env             = var.env
+  project         = var.project
+  region          = var.region
+  agents_zip_path = var.agents_zip_path
 }

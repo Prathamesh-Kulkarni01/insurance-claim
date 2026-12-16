@@ -1,17 +1,35 @@
 {
-  "Comment": "Insurance Claims Processing Workflow: Ingestion followed by Compliance/Coverage",
+  "Comment": "Insurance Claims Processing Workflow: Ingestion -> Coverage -> Payout",
   "StartAt": "Ingestion",
   "States": {
     "Ingestion": {
       "Type": "Task",
       "Resource": "${ingestion_lambda_arn}",
-      "Next": "Compliance"
+      "ResultPath": "$.ingestion_result",
+      "Next": "Coverage"
     },
-    "Compliance": {
+    "Coverage": {
       "Type": "Task",
       "Resource": "${coverage_lambda_arn}",
+      "Parameters": {
+        "job_id.$": "$.ingestion_result.job_id",
+        "policy_number.$": "$.ingestion_result.policy_number",
+        "claims_text.$": "$.ingestion_result.claim_text",
+        "policy_text.$": "$.ingestion_result.policy_text"
+      },
+      "ResultPath": "$.coverage_result",
+      "Next": "Payout"
+    },
+    "Payout": {
+      "Type": "Task",
+      "Resource": "${payout_lambda_arn}",
+      "Parameters": {
+        "job_id.$": "$.ingestion_result.job_id",
+        "policy_number.$": "$.ingestion_result.policy_number",
+        "receipt_text.$": "$.ingestion_result.receipt_text"
+      },
+      "ResultPath": "$.payout_result",
       "End": true
     }
   }
 }
-
