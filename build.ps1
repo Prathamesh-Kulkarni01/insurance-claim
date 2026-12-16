@@ -18,7 +18,8 @@ Compress-Archive -Path @(
     "src/coverage",
     "src/payout",
     "src/decision",
-    "src/trigger"
+    "src/trigger",
+    "src/api"
 ) -DestinationPath "src/agents.zip" -Force
 
 Write-Host "Running Terraform init, validate, and apply..."

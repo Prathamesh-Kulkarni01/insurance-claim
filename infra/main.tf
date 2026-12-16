@@ -16,6 +16,7 @@ module "lambda" {
   coverage_lambda_role_arn  = module.iam.coverage_lambda_role_arn
   payout_lambda_role_arn    = module.iam.payout_lambda_role_arn
   decision_lambda_role_arn  = module.iam.decision_lambda_role_arn
+  api_lambda_role_arn       = module.iam.api_lambda_role_arn
   trigger_lambda_role_arn   = module.iam.trigger_lambda_role_arn
   s3_bucket_name            = "${var.project}-${var.env}-claims-bucket"
 }

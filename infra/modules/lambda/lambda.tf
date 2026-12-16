@@ -26,6 +26,10 @@ variable "decision_lambda_role_arn" {
   type = string
 }
 
+variable "api_lambda_role_arn" {
+  type = string
+}
+
 variable "trigger_lambda_role_arn" {
   type = string
 }
@@ -115,4 +119,26 @@ resource "aws_lambda_function" "trigger" {
       STATE_MACHINE_ARN = "arn:aws:states:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:stateMachine:${var.project}-${var.env}-claims-workflow"
     }
   }
+}
+
+resource "aws_lambda_function" "api" {
+  function_name    = "${var.project}-${var.env}-api"
+  role             = var.api_lambda_role_arn
+  filename         = var.agents_zip_path
+  source_code_hash = filebase64sha256(var.agents_zip_path)
+  handler          = "api.main.handler"
+  runtime          = "python3.12"
+  timeout          = 30
+
+  environment {
+    variables = {
+      S3_BUCKET         = var.s3_bucket_name
+      STATE_MACHINE_ARN = "arn:aws:states:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:stateMachine:${var.project}-${var.env}-claims-workflow"
+    }
+  }
+}
+
+resource "aws_lambda_function_url" "api" {
+  function_name      = aws_lambda_function.api.function_name
+  authorization_type = "NONE"
 }

@@ -30,6 +30,10 @@ output "decision_lambda_role_name" {
   value = aws_iam_role.decision_lambda.name
 }
 
+output "api_lambda_role_arn" {
+  value = aws_iam_role.api_lambda.arn
+}
+
 output "trigger_lambda_role_arn" {
   value = aws_iam_role.trigger_lambda.arn
 }

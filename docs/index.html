@@ -80,8 +80,18 @@ Total Amount Paid: INR 53500</textarea>
     </div>
 
     <div class="actions">
-      <button onclick="runPipeline()">Run Agentic Flow</button>
+      <button onclick="runPipeline()">Run Local Demo</button>
       <button class="secondary" onclick="resetPipeline()">Reset</button>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <label for="api-url">AWS Live Mode (Optional — paste your Terraform <code>api_function_url</code>)</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input id="api-url" type="text" placeholder="https://xxxxxxxxxx.lambda-url.us-east-1.on.aws/" style="flex:1;min-width:260px;background:#0b1020;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;" />
+        <button onclick="uploadAndRunAws()">Upload PDFs to AWS &amp; Run</button>
+        <button class="secondary" onclick="pollAwsStatus()">Refresh AWS Status</button>
+      </div>
+      <div id="aws-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
     </div>
 
     <div class="pipeline">
@@ -216,6 +226,57 @@ Total Amount Paid: INR 53500</textarea>
       banner.textContent = payFromInsurance === "yes"
         ? `Approved: INR ${payoutAmount.toLocaleString()}`
         : "Not Covered (INR 0)";
+    }
+
+    async function uploadPdfToS3(apiUrl, file, filename) {
+      const res = await fetch(`${apiUrl}?action=upload-url&filename=${encodeURIComponent(filename)}&folder=appicenter`);
+      const { uploadUrl } = await res.json();
+      await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: file });
+    }
+
+    async function uploadAndRunAws() {
+      const apiUrl = document.getElementById("api-url").value.trim().replace(/\/$/, "");
+      const statusEl = document.getElementById("aws-status");
+      if (!apiUrl) { statusEl.textContent = "Please paste your api_function_url first."; return; }
+
+      const claimFile = document.querySelectorAll('input[type="file"]')[0].files[0];
+      const policyFile = document.querySelectorAll('input[type="file"]')[1].files[0];
+      const receiptFile = document.querySelectorAll('input[type="file"]')[2].files[0];
+
+      if (!claimFile) { statusEl.textContent = "Please select at least a Claim PDF."; return; }
+
+      statusEl.textContent = "Uploading PDFs to S3...";
+      if (policyFile) await uploadPdfToS3(apiUrl, policyFile, policyFile.name);
+      if (receiptFile) await uploadPdfToS3(apiUrl, receiptFile, receiptFile.name);
+      await uploadPdfToS3(apiUrl, claimFile, claimFile.name);
+
+      statusEl.textContent = "Uploaded! Step Functions triggered. Checking status in 5s...";
+      setTimeout(pollAwsStatus, 5000);
+    }
+
+    async function pollAwsStatus() {
+      const apiUrl = document.getElementById("api-url").value.trim().replace(/\/$/, "");
+      const statusEl = document.getElementById("aws-status");
+      if (!apiUrl) return;
+
+      const res = await fetch(`${apiUrl}?action=latest-execution`);
+      const data = await res.json();
+      statusEl.textContent = `AWS Step Functions Status: ${data.status}`;
+
+      if (data.output) {
+        if (data.output.ingestion_result) setStep("ingestion", "AWS", data.output.ingestion_result);
+        if (data.output.coverage_result) setStep("coverage", "AWS", data.output.coverage_result);
+        if (data.output.payout_result) setStep("payout", "AWS", data.output.payout_result);
+        if (data.output.decision_result) {
+          setStep("decision", "AWS", data.output.decision_result);
+          const d = data.output.decision_result;
+          const banner = document.getElementById("decision-banner");
+          banner.className = "decision-box " + d.pay_from_insurance;
+          banner.textContent = d.pay_from_insurance === "yes"
+            ? `Approved (AWS): INR ${Number(d.insurance_payout_amount).toLocaleString()}`
+            : "Not Covered (AWS)";
+        }
+      }
     }
   </script>
 </body>

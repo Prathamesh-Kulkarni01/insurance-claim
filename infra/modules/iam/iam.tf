@@ -118,6 +118,30 @@ data "aws_iam_policy_document" "trigger_lambda" {
   }
 }
 
+data "aws_iam_policy_document" "api_lambda" {
+  statement {
+    actions   = ["s3:PutObject"]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "states:ListExecutions",
+      "states:DescribeExecution",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["*"]
+  }
+}
+
 data "aws_iam_policy_document" "step_functions" {
   statement {
     actions   = ["lambda:InvokeFunction"]
@@ -165,6 +189,11 @@ resource "aws_iam_role" "decision_lambda" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
+resource "aws_iam_role" "api_lambda" {
+  name               = "${var.project}-${var.env}-api-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
 resource "aws_iam_role" "trigger_lambda" {
   name               = "${var.project}-${var.env}-trigger-lambda-role"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
@@ -199,6 +228,12 @@ resource "aws_iam_role_policy" "decision_lambda" {
   name   = "${var.project}-${var.env}-decision-lambda-policy"
   role   = aws_iam_role.decision_lambda.id
   policy = data.aws_iam_policy_document.coverage_lambda.json
+}
+
+resource "aws_iam_role_policy" "api_lambda" {
+  name   = "${var.project}-${var.env}-api-lambda-policy"
+  role   = aws_iam_role.api_lambda.id
+  policy = data.aws_iam_policy_document.api_lambda.json
 }
 
 resource "aws_iam_role_policy" "trigger_lambda" {

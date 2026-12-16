@@ -37,3 +37,7 @@ output "trigger_lambda_arn" {
 output "trigger_lambda_name" {
   value = aws_lambda_function.trigger.function_name
 }
+
+output "api_function_url" {
+  value = aws_lambda_function_url.api.function_url
+}
