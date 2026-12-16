@@ -2,6 +2,8 @@
 
 An automated, serverless insurance claims processing pipeline built with **AWS Step Functions**, **AWS Lambda**, **Amazon S3**, **Amazon Textract**, **Amazon Bedrock / Google Gemini**, and **Terraform**.
 
+**Live Demo UI:** https://prathamesh-kulkarni01.github.io/insurance-claim/
+
 ---
 
 ## Architecture
@@ -97,10 +99,11 @@ This script:
 ## Testing
 
 ### Option 1: Live End-to-End Test in AWS
-1. Upload a claim PDF, policy PDF, and receipt PDF to S3:
+1. Upload the policy PDF, receipt PDF, and claim PDF to S3 (upload `claim.pdf` last):
    ```cmd
-   aws s3 cp src/ingestion/claim.pdf s3://appicenter-dev-claims-bucket/appicenter/claim.pdf --region us-east-1
    aws s3 cp src/ingestion/POL-123.pdf s3://appicenter-dev-claims-bucket/appicenter/POL-123.pdf --region us-east-1
+   aws s3 cp src/ingestion/receipt.pdf s3://appicenter-dev-claims-bucket/appicenter/receipt.pdf --region us-east-1
+   aws s3 cp src/ingestion/claim.pdf s3://appicenter-dev-claims-bucket/appicenter/claim.pdf --region us-east-1
    ```
 2. Open **AWS Console → Step Functions → `appicenter-dev-claims-workflow`** to view the automatically triggered execution (**Ingestion → Coverage → Payout → Decision**) and inspect `decision_result`.
 
