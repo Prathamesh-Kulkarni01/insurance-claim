@@ -22,12 +22,21 @@ variable "payout_lambda_role_arn" {
   type = string
 }
 
+variable "decision_lambda_role_arn" {
+  type = string
+}
+
 variable "trigger_lambda_role_arn" {
   type = string
 }
 
 variable "s3_bucket_name" {
   type = string
+}
+
+variable "gemini_api_key" {
+  type    = string
+  default = ""
 }
 
 data "aws_caller_identity" "current" {}
@@ -40,10 +49,12 @@ resource "aws_lambda_function" "ingestion" {
   source_code_hash = filebase64sha256(var.agents_zip_path)
   handler          = "ingestion.main.handler"
   runtime          = "python3.12"
+  timeout          = 30
 
   environment {
     variables = {
-      S3_BUCKET = var.s3_bucket_name
+      S3_BUCKET      = var.s3_bucket_name
+      GEMINI_API_KEY = var.gemini_api_key
     }
   }
 }
@@ -55,10 +66,12 @@ resource "aws_lambda_function" "coverage" {
   source_code_hash = filebase64sha256(var.agents_zip_path)
   handler          = "coverage.main.handler"
   runtime          = "python3.12"
+  timeout          = 30
 
   environment {
     variables = {
-      S3_BUCKET = var.s3_bucket_name
+      S3_BUCKET      = var.s3_bucket_name
+      GEMINI_API_KEY = var.gemini_api_key
     }
   }
 }
@@ -70,6 +83,22 @@ resource "aws_lambda_function" "payout" {
   source_code_hash = filebase64sha256(var.agents_zip_path)
   handler          = "payout.main.handler"
   runtime          = "python3.12"
+  timeout          = 30
+
+  environment {
+    variables = {
+      GEMINI_API_KEY = var.gemini_api_key
+    }
+  }
+}
+
+resource "aws_lambda_function" "decision" {
+  function_name    = "${var.project}-${var.env}-decision"
+  role             = var.decision_lambda_role_arn
+  filename         = var.agents_zip_path
+  source_code_hash = filebase64sha256(var.agents_zip_path)
+  handler          = "decision.main.handler"
+  runtime          = "python3.12"
 }
 
 resource "aws_lambda_function" "trigger" {
@@ -79,6 +108,7 @@ resource "aws_lambda_function" "trigger" {
   source_code_hash = filebase64sha256(var.agents_zip_path)
   handler          = "trigger.main.handler"
   runtime          = "python3.12"
+  timeout          = 30
 
   environment {
     variables = {

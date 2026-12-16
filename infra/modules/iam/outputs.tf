@@ -22,6 +22,14 @@ output "payout_lambda_role_name" {
   value = aws_iam_role.payout_lambda.name
 }
 
+output "decision_lambda_role_arn" {
+  value = aws_iam_role.decision_lambda.arn
+}
+
+output "decision_lambda_role_name" {
+  value = aws_iam_role.decision_lambda.name
+}
+
 output "trigger_lambda_role_arn" {
   value = aws_iam_role.trigger_lambda.arn
 }

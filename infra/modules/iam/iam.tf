@@ -41,6 +41,7 @@ data "aws_iam_policy_document" "ingestion_lambda" {
     actions = [
       "s3:GetObject",
       "s3:PutObject",
+      "s3:ListBucket",
     ]
     resources = ["*"]
   }
@@ -78,6 +79,7 @@ data "aws_iam_policy_document" "coverage_lambda" {
     actions = [
       "s3:GetObject",
       "s3:PutObject",
+      "s3:ListBucket",
     ]
     resources = ["*"]
   }
@@ -158,6 +160,11 @@ resource "aws_iam_role" "payout_lambda" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
+resource "aws_iam_role" "decision_lambda" {
+  name               = "${var.project}-${var.env}-decision-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
 resource "aws_iam_role" "trigger_lambda" {
   name               = "${var.project}-${var.env}-trigger-lambda-role"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
@@ -185,6 +192,12 @@ resource "aws_iam_role_policy" "coverage_lambda" {
 resource "aws_iam_role_policy" "payout_lambda" {
   name   = "${var.project}-${var.env}-payout-lambda-policy"
   role   = aws_iam_role.payout_lambda.id
+  policy = data.aws_iam_policy_document.coverage_lambda.json
+}
+
+resource "aws_iam_role_policy" "decision_lambda" {
+  name   = "${var.project}-${var.env}-decision-lambda-policy"
+  role   = aws_iam_role.decision_lambda.id
   policy = data.aws_iam_policy_document.coverage_lambda.json
 }
 

@@ -14,6 +14,11 @@ variable "agents_zip_path" {
   type = string
 }
 
+variable "gemini_api_key" {
+  type    = string
+  default = ""
+}
+
 module "insurance_claim" {
   source = "../../.."
 
@@ -21,4 +26,5 @@ module "insurance_claim" {
   project         = var.project
   region          = var.region
   agents_zip_path = var.agents_zip_path
+  gemini_api_key  = var.gemini_api_key
 }

@@ -22,6 +22,14 @@ output "payout_lambda_name" {
   value = aws_lambda_function.payout.function_name
 }
 
+output "decision_lambda_arn" {
+  value = aws_lambda_function.decision.arn
+}
+
+output "decision_lambda_name" {
+  value = aws_lambda_function.decision.function_name
+}
+
 output "trigger_lambda_arn" {
   value = aws_lambda_function.trigger.arn
 }

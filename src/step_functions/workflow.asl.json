@@ -1,5 +1,5 @@
 {
-  "Comment": "Insurance Claims Processing Workflow: Ingestion -> Coverage -> Payout",
+  "Comment": "Insurance Claims Processing Workflow: Ingestion -> Coverage -> Payout -> Decision",
   "StartAt": "Ingestion",
   "States": {
     "Ingestion": {
@@ -29,6 +29,16 @@
         "receipt_text.$": "$.ingestion_result.receipt_text"
       },
       "ResultPath": "$.payout_result",
+      "Next": "Decision"
+    },
+    "Decision": {
+      "Type": "Task",
+      "Resource": "${decision_lambda_arn}",
+      "Parameters": {
+        "coverage_result.$": "$.coverage_result",
+        "payout_result.$": "$.payout_result"
+      },
+      "ResultPath": "$.decision_result",
       "End": true
     }
   }
