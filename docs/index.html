@@ -234,21 +234,39 @@ Total Amount Paid: INR 53500</textarea>
       await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: file });
     }
 
+    function makePdfBlob(text) {
+      const safe = text.replace(/[^\x20-\x7E]/g, " ").replace(/[()\\]/g, "\\$&").slice(0, 400);
+      const stream = `BT /F1 12 Tf 72 720 Td (${safe}) Tj ET`;
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`,
+        "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n"
+      ];
+      let out = "%PDF-1.4\n";
+      const offsets = [];
+      for (const o of objs) { offsets.push(out.length); out += o; }
+      const xref = out.length;
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (const off of offsets) out += `${String(off).padStart(10, "0")} 00000 n \n`;
+      out += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      return new Blob([out], { type: "application/pdf" });
+    }
+
     async function uploadAndRunAws() {
       const apiUrl = document.getElementById("api-url").value.trim().replace(/\/$/, "");
       const statusEl = document.getElementById("aws-status");
       if (!apiUrl) { statusEl.textContent = "Please paste your api_function_url first."; return; }
 
-      const claimFile = document.querySelectorAll('input[type="file"]')[0].files[0];
-      const policyFile = document.querySelectorAll('input[type="file"]')[1].files[0];
-      const receiptFile = document.querySelectorAll('input[type="file"]')[2].files[0];
-
-      if (!claimFile) { statusEl.textContent = "Please select at least a Claim PDF."; return; }
+      const claimFile = document.querySelectorAll('input[type="file"]')[0].files[0] || makePdfBlob(document.getElementById("claim").value);
+      const policyFile = document.querySelectorAll('input[type="file"]')[1].files[0] || makePdfBlob(document.getElementById("policy").value);
+      const receiptFile = document.querySelectorAll('input[type="file"]')[2].files[0] || makePdfBlob(document.getElementById("receipt").value);
 
       statusEl.textContent = "Uploading PDFs to S3...";
-      if (policyFile) await uploadPdfToS3(apiUrl, policyFile, policyFile.name);
-      if (receiptFile) await uploadPdfToS3(apiUrl, receiptFile, receiptFile.name);
-      await uploadPdfToS3(apiUrl, claimFile, claimFile.name);
+      await uploadPdfToS3(apiUrl, policyFile, policyFile.name || "POL-123456.pdf");
+      await uploadPdfToS3(apiUrl, receiptFile, receiptFile.name || "receipt.pdf");
+      await uploadPdfToS3(apiUrl, claimFile, claimFile.name || "claim.pdf");
 
       statusEl.textContent = "Uploaded! Step Functions triggered. Checking status in 5s...";
       setTimeout(pollAwsStatus, 5000);
